@@ -91,6 +91,7 @@ def test_validate_input():
     assert validate_input("   ") == "Please type a question."
     assert validate_input("x" * 2001).startswith("Your question is too long")
     assert "English" in validate_input("tôi có thể đăng ký khóa luận không?")
+    assert "English" in validate_input("to\u0302i muo\u0302\u0301n ho\u0309i")
     assert validate_input("hello") is None
 
 
@@ -130,6 +131,38 @@ def test_app_thumbs_down_sends_negative_feedback(monkeypatch):
     assert not at.exception
     assert votes == [(OK["request_id"], -1)]
     assert OK["request_id"] in at.session_state["rated"]
+
+
+def test_app_thumbs_up_sends_positive_feedback(monkeypatch):
+    votes = []
+
+    def send_feedback(self, request_id, rating):
+        votes.append((request_id, rating))
+        return True
+
+    monkeypatch.setattr(AssistantClient, "healthy", lambda self: True)
+    monkeypatch.setattr(AssistantClient, "send_feedback", send_feedback)
+    at = AppTest.from_file(APP_PATH)
+    at.session_state["messages"] = [{"role": "assistant", "content": OK["answer"], "request_id": OK["request_id"]}]
+    at.run().button(key="up0").click().run()
+
+    assert not at.exception
+    assert votes == [(OK["request_id"], 1)]
+    assert OK["request_id"] in at.session_state["rated"]
+
+
+def test_app_feedback_failure_keeps_unrated(monkeypatch):
+    monkeypatch.setattr(AssistantClient, "healthy", lambda self: True)
+    monkeypatch.setattr(AssistantClient, "send_feedback", lambda self, request_id, rating: False)
+    at = AppTest.from_file(APP_PATH)
+    at.session_state["messages"] = [{"role": "assistant", "content": OK["answer"], "request_id": OK["request_id"]}]
+    at.run().button(key="up0").click().run()
+
+    assert not at.exception
+    assert OK["request_id"] not in at.session_state["rated"]
+    assert len(at.warning) == 1
+
+
 def test_format_sources():
     assert format_sources([]) == ""
     assert format_sources(OK["sources"]) == "Sources: S26#1 — 1 Library borrowing"
@@ -137,4 +170,6 @@ def test_format_sources():
 
 def test_status_note():
     assert "Training Office" in status_note(ChatResult(ok=True, escalate=True))
+    assert "source document" in status_note(ChatResult(ok=True, degraded=True))
     assert status_note(ChatResult(ok=True)) is None
+

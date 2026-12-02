@@ -15,7 +15,7 @@ The one change we made (commit link): https://github.com/hoanghaiviet100-creator
 Before / after screenshot:
 
 **Before:**
-![Before fix](screenshots/before.png)
+![Before fix](https://github.com/user-attachments/assets/649b7bef-3f1d-45f0-9700-d052b9ca0f52)
 
 **After:**
-![After fix](screenshots/after.png)
+![After fix](https://github.com/user-attachments/assets/fe975346-4b3e-48e1-8d0d-4ec929d48eae)
