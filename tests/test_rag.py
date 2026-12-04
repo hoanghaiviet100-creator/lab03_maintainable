@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from assistant_core.config import Settings
 from assistant_core.errors import InvalidRequest, ProviderError
 from assistant_core.guard import is_private_request
 from assistant_core.llm import StubLLM, parse_draft
@@ -87,3 +88,20 @@ def test_privacy_guard(q):
 
 def test_privacy_guard_allows_own_questions():
     assert not is_private_request("what is my GPA requirement for the thesis")
+
+
+def test_privacy_guard_blocks_named_student_records():
+    assert is_private_request("what is the student ID and GPA of Nguyen Van A")
+
+
+def test_stub_llm_includes_second_sentence_fee_info(chunks):
+    r = RagAnswerer(make_index("bm25", chunks), StubLLM()).answer("how much does it cost to replace a student card")
+    assert r.sources[0].id == "S26#3"
+    assert "50,000" in r.answer
+
+
+def test_settings_effective_min_score_handles_tfidf():
+    assert Settings(retrieval_kind="tfidf").effective_min_score() == 0.15
+    assert Settings(retrieval_kind="tfidf", retrieval_min_score=2.0).effective_min_score() == 0.15
+    assert Settings(retrieval_kind="tfidf", retrieval_min_score=0.3).effective_min_score() == 0.3
+    assert Settings(retrieval_kind="bm25").effective_min_score() == 2.0

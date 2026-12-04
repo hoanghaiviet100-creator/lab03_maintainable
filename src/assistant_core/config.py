@@ -4,11 +4,18 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import Any
 
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 
 from assistant_core.errors import ConfigError
+
+DEFAULT_MIN_SCORES: dict[str, float] = {
+    "bm25": 2.0,
+    "tfidf": 0.15,
+    "hybrid": 2.0,
+}
 
 
 class Settings(BaseModel):
@@ -25,7 +32,7 @@ class Settings(BaseModel):
     llm_base_url: str | None = None
     kb_dir: Path = Path("data/kb")
     retrieval_kind: str = "bm25"  # bm25 | tfidf | hybrid
-    retrieval_min_score: float = 2.0  # below this BM25 score we abstain
+    retrieval_min_score: float = 2.0  # below this score we abstain (index-aware default via model_post_init)
     prompt_version: str = "answer_v1"
     # Lab 4 — API
     api_admin_key: str | None = Field(default=None, repr=False)
@@ -38,11 +45,26 @@ class Settings(BaseModel):
     database_url: str = "sqlite:///assistant.db"
     session_salt: str = Field(default="dev-salt", repr=False)
 
+    def model_post_init(self, __context: Any) -> None:
+        if "retrieval_min_score" not in self.model_fields_set and self.retrieval_kind in DEFAULT_MIN_SCORES:
+            self.retrieval_min_score = DEFAULT_MIN_SCORES[self.retrieval_kind]
+
+    def effective_min_score(self) -> float:
+        """Return a valid score cutoff for the active index (prevents BM25 cutoffs breaking TF-IDF)."""
+        if self.retrieval_kind == "tfidf" and self.retrieval_min_score >= 1.0:
+            return DEFAULT_MIN_SCORES["tfidf"]
+        return self.retrieval_min_score
+
 
 def load_settings(env_file: str | None = ".env") -> Settings:
     """Read settings from environment variables (and an optional .env file)."""
     if env_file:
         load_dotenv(env_file, override=False)
+    retrieval_kind = os.getenv("RETRIEVAL_KIND", "bm25")
+    min_score_env = os.getenv("RETRIEVAL_MIN_SCORE")
+    extra: dict[str, Any] = {}
+    if min_score_env is not None and min_score_env != "":
+        extra["retrieval_min_score"] = float(min_score_env)
     s = Settings(
         data_dir=Path(os.getenv("ASSISTANT_DATA_DIR", "data")),
         llm_provider=os.getenv("LLM_PROVIDER", "stub"),
@@ -55,8 +77,7 @@ def load_settings(env_file: str | None = ".env") -> Settings:
         llm_model=os.getenv("LLM_MODEL", "llama3.2"),
         llm_base_url=os.getenv("LLM_BASE_URL") or None,
         kb_dir=Path(os.getenv("KB_DIR", "data/kb")),
-        retrieval_kind=os.getenv("RETRIEVAL_KIND", "bm25"),
-        retrieval_min_score=float(os.getenv("RETRIEVAL_MIN_SCORE", "2.0")),
+        retrieval_kind=retrieval_kind,
         prompt_version=os.getenv("PROMPT_VERSION", "answer_v1"),
         api_admin_key=os.getenv("API_ADMIN_KEY") or None,
         weather_url=os.getenv("WEATHER_URL", "https://api.open-meteo.com/v1/forecast"),
@@ -66,6 +87,7 @@ def load_settings(env_file: str | None = ".env") -> Settings:
         rate_limit_per_min=int(os.getenv("RATE_LIMIT_PER_MIN", "30")),
         database_url=os.getenv("DATABASE_URL", "sqlite:///assistant.db"),
         session_salt=os.getenv("SESSION_SALT", "dev-salt"),
+        **extra,
     )
     if s.llm_provider == "openai" and not s.llm_api_key:
         raise ConfigError(f"LLM_API_KEY is required when LLM_PROVIDER={s.llm_provider!r}")

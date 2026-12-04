@@ -5,7 +5,7 @@ import httpx
 from streamlit.testing.v1 import AppTest
 
 from ui.api_client import AssistantClient, ChatResult
-from ui.logic import format_sources, status_note, validate_input
+from ui.logic import EXAMPLES, format_answer, format_sources, status_note, validate_input
 
 APP_PATH = str(Path(__file__).resolve().parents[1] / "ui" / "app.py")
 
@@ -131,6 +131,16 @@ def test_app_thumbs_down_sends_negative_feedback(monkeypatch):
     assert not at.exception
     assert votes == [(OK["request_id"], -1)]
     assert OK["request_id"] in at.session_state["rated"]
+    assert any("feedback recorded" in c.value for c in at.caption)
+
+
+def test_app_main_screen_examples_and_ai_notice_visible_without_sidebar(monkeypatch):
+    monkeypatch.setattr(AssistantClient, "healthy", lambda self: True)
+    at = AppTest.from_file(APP_PATH).run()
+
+    assert any("AI assistant" in c.value for c in at.caption)
+    for idx, example in enumerate(EXAMPLES):
+        assert at.button(key=f"main_ex_{idx}").label == example
 
 
 def test_app_thumbs_up_sends_positive_feedback(monkeypatch):
@@ -169,7 +179,15 @@ def test_format_sources():
 
 
 def test_status_note():
-    assert "Training Office" in status_note(ChatResult(ok=True, escalate=True))
+    escalated = ChatResult(
+        ok=True,
+        answer="Please contact the Training Office (room I.101).",
+        escalate=True,
+    )
+    assert "Training Office" in status_note(escalated)
+    assert "Training Office" not in format_answer(escalated)
+    assert "I.101" not in format_answer(escalated)
+    assert format_answer(ChatResult(ok=True, answer="Room B.201")) == "Room B.201"
     assert "source document" in status_note(ChatResult(ok=True, degraded=True))
     assert status_note(ChatResult(ok=True)) is None
 

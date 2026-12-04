@@ -12,7 +12,7 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # so "import ui..." works under streamlit
 
 from ui.api_client import AssistantClient
-from ui.logic import EXAMPLES, WELCOME, format_sources, status_note, validate_input
+from ui.logic import EXAMPLES, WELCOME, format_answer, format_sources, status_note, validate_input
 
 st.set_page_config(page_title="FIT Study Assistant", page_icon="🎓")
 client = AssistantClient(os.getenv("ASSISTANT_API_URL", "http://127.0.0.1:8000"))
@@ -26,13 +26,14 @@ if "rated" not in st.session_state:
     st.session_state.rated = set()
 
 st.title("🎓 FIT Study Assistant")
+st.caption("This is an AI assistant. Check important decisions with the Training Office.")
 if not client.healthy():
     st.error("The assistant backend is not reachable. Start it with: uvicorn assistant_api.main:create_app --factory")
 
 with st.sidebar:
     st.subheader("Try an example")
-    for ex in EXAMPLES:
-        if st.button(ex, use_container_width=True):
+    for idx, ex in enumerate(EXAMPLES):
+        if st.button(ex, key=f"side_ex_{idx}", use_container_width=True):
             st.session_state.pending = ex
     st.caption("This is an AI assistant. Check important decisions with the Training Office.")
 
@@ -51,14 +52,25 @@ for i, m in enumerate(st.session_state.messages):
                 if client.send_feedback(rid, 1):
                     st.session_state.rated.add(rid)
                     st.toast("Thanks for your feedback!")
+                    st.rerun()
                 else:
                     st.warning("Could not save feedback right now.")
             if c2.button("👎", key=f"down{i}"):
                 if client.send_feedback(rid, -1):
                     st.session_state.rated.add(rid)
                     st.toast("Thanks — we will look at this answer.")
+                    st.rerun()
                 else:
                     st.warning("Could not save feedback right now.")
+        elif rid:
+            st.caption("✓ Thanks — feedback recorded.")
+
+if len(st.session_state.messages) == 1:
+    st.caption("Quick examples:")
+    cols = st.columns(2)
+    for idx, ex in enumerate(EXAMPLES):
+        if cols[idx % 2].button(ex, key=f"main_ex_{idx}", use_container_width=True):
+            st.session_state.pending = ex
 
 # ---- new question ----------------------------------------------------------------
 question = st.chat_input("Ask in English about fees, offices or the handbook…") or st.session_state.pop("pending", None)
@@ -74,7 +86,7 @@ if question:
             st.session_state.messages.append(
                 {
                     "role": "assistant",
-                    "content": result.answer,
+                    "content": format_answer(result),
                     "sources": format_sources(result.sources),
                     "note": status_note(result),
                     "request_id": result.request_id,

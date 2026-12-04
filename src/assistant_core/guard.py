@@ -5,9 +5,15 @@ from __future__ import annotations
 import re
 
 PRIVATE_PATTERNS = [
-    r"\b(my|a) (friend|classmate|roommate)'?s?\b.*\b(grade|score|gpa|result|phone|address)",
-    r"\b(grade|score|gpa|result|phone|address)s?\b.*\b(of|for) (another|other) student",
-    r"\b(grade|score|gpa|result|phone|address)s?\b.*\b(my|a) (friend|classmate|roommate)",
+    r"\b(my|a) (friend|classmate|roommate)'?s?\b.*\b(grade|score|gpa|result|phone|address|email|id)",
+    r"\b(grade|score|gpa|result|phone|address|email)s?\b.*\b(of|for) (another|other) student",
+    r"\b(grade|score|gpa|result|phone|address|email)s?\b.*\b(my|a) (friend|classmate|roommate)",
+    (
+        r"\b(grade|score|gpa|result|phone|address|email|student\s+id)s?\b.*\b(?:of|for)\s+"
+        r"(?!me\b|my\b|the\b|a\b|an\b|this\b|that\b|thesis\b|graduation\b|scholarship\b"
+        r"|course\b|semester\b|exam\b|retake\b|program\b|tuition\b)[a-z]+\b"
+    ),
+    r"\bstudent\s+id\b.*\b(?:of|for)\b",
     r"\b\d{8}\b",  # looks like a student id
 ]
 
