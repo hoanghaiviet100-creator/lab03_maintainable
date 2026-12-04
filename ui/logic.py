@@ -45,12 +45,16 @@ def format_sources(sources: list[dict]) -> str:
     return "Sources: " + "; ".join(f"{s['id']} — {s['title']}" for s in sources)
 
 
+def format_answer(result: ChatResult) -> str:
+    """Avoid duplicating the Training Office contact notice when `status_note` renders it."""
+    if result.escalate:
+        return "I could not find a confident answer for this in the official documents."
+    return result.answer
+
+
 def status_note(result: ChatResult) -> str | None:
     if result.escalate:
-        return (
-            "I could not find this in the official documents. "
-            "A staff member can help: Training Office, room I.101."
-        )
+        return "A staff member can help: Training Office, room I.101 (or ask your academic advisor)."
     if result.degraded:
         return "Shown directly from the source document (the AI helper was unavailable)."
     return None

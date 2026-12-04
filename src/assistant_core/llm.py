@@ -75,10 +75,17 @@ class StubLLM:
         m = re.search(r"^\[([^\]]+)\] ([^:]+): (.+)$", prompt, flags=re.M)
         if not m:
             return json.dumps({"answer": "", "source_ids": [], "confidence": 0.0, "abstain": True})
-        first_sentence = re.split(r"(?<=\.)\s", m.group(3))[0]
+        q_match = re.search(r"^QUESTION:\s*(.+)$", prompt, flags=re.M)
+        q_words = set(re.findall(r"\w+", q_match.group(1).lower())) if q_match else set()
+        sentences = [s.strip() for s in re.split(r"(?<=\.)\s+", m.group(3).strip()) if s.strip()]
+        if len(sentences) <= 2 and len(m.group(3)) <= 320:
+            excerpt = " ".join(sentences)
+        else:
+            best = max(sentences, key=lambda s: len(q_words & set(re.findall(r"\w+", s.lower()))))
+            excerpt = sentences[0] if best == sentences[0] else f"{sentences[0]} {best}"
         return json.dumps(
             {
-                "answer": f"According to {m.group(2)}: {first_sentence}",
+                "answer": f"According to {m.group(2)}: {excerpt}",
                 "source_ids": [m.group(1)],
                 "confidence": 0.7,
                 "abstain": False,

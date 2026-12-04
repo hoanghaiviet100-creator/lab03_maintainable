@@ -9,8 +9,11 @@ from assistant_core.errors import InvalidRequest
 
 def parse_credits(text: str) -> tuple[int, int]:
     """Extract (credits, retake_credits) from text like 'fee for 18 credits and 2 retake'."""
-    retake = re.search(r"(\d+)\s*retake", text)
-    numbers = [int(n) for n in re.findall(r"\d+", text)]
+    lowered = text.lower()
+    retake = re.search(r"(-?\d+)\s*retake", lowered)
+    numbers = [int(n) for n in re.findall(r"-?\d+", lowered)]
+    if any(n < 0 for n in numbers):
+        raise InvalidRequest("Credits and retake credits cannot be negative.")
     retake_n = int(retake.group(1)) if retake else 0
     others = numbers.copy()
     if retake:

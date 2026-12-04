@@ -19,7 +19,9 @@ from typing import Protocol
 from assistant_core.rag.chunker import Chunk
 
 STOP = frozenset(
-    "a an and are at be by can do for from how i in is it my of on or the to what when where who with".split()
+    "a about an and any are at be by can do for from get how i in is it long many may me more much my of on one "
+    "or other per some take tell that the their there these this those to what when where who will with you your"
+    .split()
 )
 
 
@@ -44,7 +46,7 @@ class Index(Protocol):
 class BM25Index:
     def __init__(self, chunks: list[Chunk], k1: float = 1.5, b: float = 0.75):
         self.chunks, self.k1, self.b = chunks, k1, b
-        self.docs = [tokenize(c.title + " " + c.text) for c in chunks]
+        self.docs = [tokenize(f"{c.title} {c.title} {c.text}") for c in chunks]
         self.avgdl = sum(map(len, self.docs)) / max(len(self.docs), 1)
         df = Counter(t for d in self.docs for t in set(d))
         n = len(self.docs)
@@ -69,7 +71,7 @@ class BM25Index:
 class TfidfIndex:
     def __init__(self, chunks: list[Chunk]):
         self.chunks = chunks
-        docs = [tokenize(c.title + " " + c.text) for c in chunks]
+        docs = [tokenize(f"{c.title} {c.title} {c.text}") for c in chunks]
         df = Counter(t for d in docs for t in set(d))
         n = len(docs)
         self.idf = {t: math.log((1 + n) / (1 + f)) + 1 for t, f in df.items()}

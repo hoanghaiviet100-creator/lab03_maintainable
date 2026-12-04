@@ -112,6 +112,6 @@ def build_service(settings: Settings) -> AssistantService:
             return run_tool_call(raw, settings.credit_rate_vnd, settings.retake_multiplier, settings.max_credits)
 
         rag = RagAnswerer(
-            index, llm, settings.retrieval_min_score, prompt_version=settings.prompt_version, tool_runner=tool_runner
+            index, llm, settings.effective_min_score(), prompt_version=settings.prompt_version, tool_runner=tool_runner
         )
     return AssistantService(settings, offices, handbook, make_responder(responder_name), rag)
