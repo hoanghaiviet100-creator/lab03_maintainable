@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from assistant_core.models import Intent
+from assistant_core.tools import normalize_credit_words
 
 GREETINGS = frozenset({"hi", "hello", "hey", "xin chao"})
 FEE_WORDS = ("fee", "tuition")
@@ -30,19 +31,20 @@ SERVICE_POLICY_WORDS = (
     "rule",
 )
 CREDIT_NUMBER_RE = re.compile(r"-?\d+\s*credits?\b")
-RETAKE_RE = re.compile(r"-?\d+\s*retake\b")
+RETAKE_RE = re.compile(r"-?\d+\s*retakes?\b")
 FEE_FOR_NUMBER_RE = re.compile(r"\b(?:fee|tuition)\s+(?:for|of)\s+-?\d+\b")
 
 
 def _is_fee_calculation(text: str) -> bool:
-    has_fee_word = any(re.search(rf"\b{w}\b", text) for w in FEE_WORDS)
-    has_credit_count = bool(CREDIT_NUMBER_RE.search(text))
-    has_retake = bool(RETAKE_RE.search(text))
+    normalized = normalize_credit_words(text)
+    has_fee_word = any(re.search(rf"\b{w}\b", normalized) for w in FEE_WORDS)
+    has_credit_count = bool(CREDIT_NUMBER_RE.search(normalized))
+    has_retake = bool(RETAKE_RE.search(normalized))
     if has_fee_word:
-        if any(w in text for w in FEE_POLICY_WORDS) and not (has_credit_count or has_retake):
+        if any(w in normalized for w in FEE_POLICY_WORDS) and not (has_credit_count or has_retake):
             return False
-        return has_credit_count or has_retake or bool(FEE_FOR_NUMBER_RE.search(text))
-    return has_credit_count and has_retake and not any(w in text for w in FEE_POLICY_WORDS)
+        return has_credit_count or has_retake or bool(FEE_FOR_NUMBER_RE.search(normalized))
+    return has_credit_count and has_retake and not any(w in normalized for w in FEE_POLICY_WORDS)
 
 
 def _is_office_lookup(text: str, office_names: set[str]) -> bool:
