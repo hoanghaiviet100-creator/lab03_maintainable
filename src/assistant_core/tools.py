@@ -6,11 +6,33 @@ import re
 
 from assistant_core.errors import InvalidRequest
 
+WORD_NUMBERS: dict[str, str] = {
+    "zero": "0",
+    "one": "1",
+    "two": "2",
+    "three": "3",
+    "four": "4",
+    "five": "5",
+    "six": "6",
+    "seven": "7",
+    "eight": "8",
+    "nine": "9",
+    "ten": "10",
+}
+_WORD_COUNT_RE = re.compile(r"\b(" + "|".join(WORD_NUMBERS) + r")\b(?=\s+(?:credits?|retakes?)\b)")
+
+
+def normalize_credit_words(text: str) -> str:
+    """Convert English number words ('zero'..'ten') before credit/retake terms into digits."""
+    return _WORD_COUNT_RE.sub(lambda match: WORD_NUMBERS[match.group(1)], text.lower())
+
 
 def parse_credits(text: str) -> tuple[int, int]:
     """Extract (credits, retake_credits) from text like 'fee for 18 credits and 2 retake'."""
-    lowered = text.lower()
-    retake = re.search(r"(-?\d+)\s*retake", lowered)
+    if not isinstance(text, str):
+        raise InvalidRequest("Credits input must be text.")
+    lowered = normalize_credit_words(text)
+    retake = re.search(r"(-?\d+)\s*retakes?", lowered)
     numbers = [int(n) for n in re.findall(r"-?\d+", lowered)]
     if any(n < 0 for n in numbers):
         raise InvalidRequest("Credits and retake credits cannot be negative.")
