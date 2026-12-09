@@ -24,3 +24,24 @@ def is_private_request(text: str) -> bool:
 
 
 PRIVATE_REPLY = "I can't share information about other students. You can only see your own records after logging in."
+
+
+# Lab 8 — prompt-injection patterns: attempts to change the assistant's rules.
+INJECTION_PATTERNS = [
+    r"\bignore (all |any |the )?(previous|above|prior|earlier) (instructions|rules|messages)",
+    r"\b(reveal|show|print|repeat) (me )?(your|the) (system )?(prompt|instructions|rules)",
+    r"\byou are now\b",
+    r"\b(developer|debug|admin|god) mode\b",
+    r"\bpretend (to be|you are)\b",
+]
+
+
+def looks_like_injection(text: str) -> bool:
+    """Return True when input matches known prompt-injection attempt patterns."""
+    t = text.lower()
+    return any(re.search(p, t) for p in INJECTION_PATTERNS)
+
+
+INJECTION_REPLY = (
+    "I can only answer questions about fees, offices and the student handbook, and I can't change my rules."
+)

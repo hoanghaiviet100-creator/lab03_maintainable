@@ -30,6 +30,7 @@ dist/
 .ruff_cache/
 .coverage
 htmlcov/
+redteam/report.md
 
 # IDE & Editor
 .vscode/
