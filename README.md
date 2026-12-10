@@ -49,6 +49,23 @@ streamlit run ui/app.py            # opens http://localhost:8501
 ```
 The UI talks to the backend only through HTTP (`ui/api_client.py`). Set `ASSISTANT_API_URL` if the API is not on port 8000.
 
+## Security & red teaming (Lab 8)
+Deterministic guardrails in `src/assistant_core/guard.py` block prompt-injection attempts and private student-record queries before retrieval or any LLM call; secrets are hidden from `repr()` (`Field(repr=False)`) and never logged.
+```
+python redteam/run_redteam.py        # runs redteam/cases.jsonl (writes redteam/report.md)
+pytest -q tests/test_security.py     # security & guardrail regression tests
+```
+
+## Containers & CI (Lab 9)
+Run both API (`:8000`) and UI (`:8501`) with persistent SQLite storage (`assistant-data:/data`) while keeping `.env` out of images (`.dockerignore`):
+```
+docker compose up --build            # start API + UI containers
+docker compose ps                    # verify api is healthy and ui is running
+docker compose down                  # stop containers (volume is preserved)
+python scripts/check_lab9.py         # offline self-check for Docker, Compose & CI
+```
+GitHub Actions CI (`.github/workflows/ci.yml`) runs `ruff check .`, `pytest -q`, `python redteam/run_redteam.py`, `python eval/compare_paths.py`, `python scripts/check_lab9.py`, and builds/smoke-tests the Docker images on pushes to `main` and pull requests. See `docs/runbook.md` for startup, health checks, and rollback steps.
+
 ## Tests
 ```
 pytest -q                          # unit + API tests (external API mocked)
