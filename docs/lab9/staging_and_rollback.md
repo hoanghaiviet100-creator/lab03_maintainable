@@ -135,7 +135,7 @@ Khởi chạy đồng thời 3 container `env-dev` (`:18001`), `env-staging` (`:
    - `DATABASE_URL=sqlite:////data/assistant.db`
    - `API_ADMIN_KEY=<random-staging-secret>`
    - `SESSION_SALT=<random-staging-salt>`
-4. Sau khi deploy xong, kiểm tra endpoint công khai và cập nhật vào bảng bên dưới để Team Lead điền vào `lab09/worksheets/deployment_evidence.md`:
+4. Sau khi deploy xong, kiểm tra endpoint công khai và cập nhật vào bảng bên dưới để Team Lead điền vào `docs/lab9/deployment_evidence.md`:
 
 | Mục kiểm tra | Giá trị / Kết quả |
 |---|---|
@@ -161,7 +161,7 @@ curl -fs http://127.0.0.1:8000/health
 ### 4.1. Điều kiện tiên quyết trước khi gắn tag
 1. Toàn bộ PR của Lab 9 (`C1`–`C4`, bao gồm `Dockerfile`, `compose.yaml`, `.github/workflows/ci.yml`) đã được merge vào `main`.
 2. GitHub Actions CI (cả 2 job `test` và `docker`) đều hiển thị **xanh** trên `main` và đã bật Branch Protection yêu cầu status checks.
-3. Thành viên 2 (TV2) đã hoàn tất chạy thử `docker compose up --build` từ bản clone sạch và merge xong `lab09/worksheets/deployment_evidence.md` vào `main`.
+3. Thành viên 2 (TV2) đã hoàn tất chạy thử `docker compose up --build` từ bản clone sạch và merge xong `docs/lab9/deployment_evidence.md` vào `main`.
 4. PR này (`[Lab 9] Staging Deployment & Rollback Verification`) đã được merge vào `main`.
 
 ### 4.2. Lệnh gắn tag `v0.9-deploy` cho Team Lead

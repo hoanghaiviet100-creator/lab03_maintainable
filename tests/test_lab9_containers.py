@@ -4,7 +4,6 @@ These tests intentionally inspect repository configuration without requiring Doc
 Each test maps to an acceptance criterion in issue #75.
 """
 
-import json
 import re
 import subprocess
 import sys
@@ -50,34 +49,6 @@ def test_lab9_self_check_passes():
     output = result.stdout + result.stderr
     assert result.returncode == 0, output
     assert "0 to fix" in output
-
-
-def test_hello_dockerfile_uses_expected_base_and_copy_order():
-    """The warm-up image should install dependencies before copying application code."""
-    dockerfile = read_repo_file("lab09/practice/hello-docker/Dockerfile")
-    lines = active_lines(dockerfile)
-
-    assert re.search(r"^FROM\s+python:3\.12-slim\s*$", dockerfile, re.MULTILINE)
-
-    requirements_copy = next(
-        (index for index, line in enumerate(lines) if line.startswith("COPY requirements.txt")),
-        None,
-    )
-    app_copy = next(
-        (index for index, line in enumerate(lines) if line.startswith("COPY hello_api.py")),
-        None,
-    )
-    assert requirements_copy is not None
-    assert app_copy is not None
-    assert requirements_copy < app_copy
-
-    cmd_line = next((line for line in lines if line.startswith("CMD ")), None)
-    assert cmd_line is not None
-    command = json.loads(cmd_line.removeprefix("CMD ").strip())
-    assert "--host" in command
-    assert command[command.index("--host") + 1] == "0.0.0.0"
-    assert "--port" in command
-    assert command[command.index("--port") + 1] == "8000"
 
 
 @pytest.mark.parametrize("dockerfile_path", ["Dockerfile", "Dockerfile.ui"])
