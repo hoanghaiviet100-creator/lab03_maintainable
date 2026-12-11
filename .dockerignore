@@ -9,5 +9,3 @@
 .ruff_cache/
 redteam/report.md
 tests/
-lab09/
-practice/
