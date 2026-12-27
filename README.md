@@ -1,4 +1,4 @@
-# Smart assistant — Unified Project (Labs 3–7)
+# Smart assistant — Unified Project (Labs 3–9)
 
 ## Setup
 ```
